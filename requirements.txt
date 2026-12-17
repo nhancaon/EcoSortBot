@@ -1,0 +1,6 @@
+# Cài PyTorch GPU trước:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+ultralytics
+roboflow
+opencv-python
+pyyaml

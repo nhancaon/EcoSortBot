@@ -1,0 +1,25 @@
+# --- Môi trường Python (nặng vài GB, tạo lại bằng requirements.txt) ---
+.venv/
+__pycache__/
+*.pyc
+
+# --- Bí mật: chứa API key thật. Chỉ đưa file mẫu .env.example lên git ---
+.env
+.env.*
+!.env.example
+
+# --- Dữ liệu (hàng nghìn ảnh, tải lại bằng scripts/download_dataset.py) ---
+datasets/*/
+
+# --- Kết quả train & trọng số model (nặng, tạo lại bằng scripts/train.py) ---
+runs/
+*.pt
+*.onnx
+*_ncnn_model/
+
+# --- File rác của hệ điều hành / editor ---
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
