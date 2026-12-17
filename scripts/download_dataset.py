@@ -71,6 +71,10 @@ def main():
     )
     fix_yaml(Path(ds.location))
 
+    # Kiểm tra phân bố lớp ở train/valid/test ngay sau khi tải -> reports/datasets/<tên>/
+    from dataset_report import report
+    report(Path(ds.location) / "data.yaml")
+
 
 if __name__ == "__main__":
     main()

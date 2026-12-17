@@ -36,6 +36,12 @@ Nếu báo lỗi script bị chặn: `Set-ExecutionPolicy -Scope CurrentUser Rem
    python scripts/resplit_dataset.py
    ```
    Gộp toàn bộ ảnh rồi chia phân tầng 70/20/10 theo từng lớp → `datasets/waste_split/` (dataset gốc giữ nguyên).
+   **Kiểm tra dataset trước khi train** (tự chạy sau bước 1 và 2, hoặc chạy tay):
+   ```powershell
+   python scripts/dataset_report.py --data datasets/waste_split/data.yaml
+   python scripts/dataset_report.py --compare datasets/waste/data.yaml datasets/waste_split/data.yaml
+   ```
+   Kết quả lưu ở `reports/datasets/<tên>/` (`report.md`, `stats.csv`, `distribution.png`) — có cảnh báo nếu lớp nào thiếu mẫu ở valid/test.
 3. **Train**
    ```powershell
    python scripts/train.py --data datasets/waste_split/data.yaml --epochs 100 --imgsz 416 --batch 32 --name waste_split

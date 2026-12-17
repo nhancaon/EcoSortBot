@@ -122,6 +122,10 @@ def main():
     (dst / "data.yaml").write_text(yaml.safe_dump(new_cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
     print(f"\nXong! data.yaml: {dst / 'data.yaml'}")
 
+    # Lưu báo cáo phân bố + so sánh trước/sau -> reports/datasets/
+    from dataset_report import compare
+    compare(src / "data.yaml", dst / "data.yaml")
+
 
 if __name__ == "__main__":
     main()
