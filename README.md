@@ -46,7 +46,8 @@ Nếu báo lỗi script bị chặn: `Set-ExecutionPolicy -Scope CurrentUser Rem
    ```powershell
    python scripts/train.py --data datasets/waste_split/data.yaml --epochs 100 --imgsz 416 --batch 32 --name waste_split
    ```
-   Xem kết quả: `runs/waste_split/results.png`, `confusion_matrix.png`. mAP50 > 0.7 là ổn.
+   Train xong tự lưu báo cáo vào `reports/training/<tên_run>/report.md` (mAP từng lớp trên valid & test + biểu đồ). mAP50 > 0.7 là ổn.
+   So sánh 2 lần train: `python scripts/train_report.py --compare waste waste_split`
 4. **Test webcam** — đưa chai nhựa, lon, giấy ra trước camera
    ```powershell
    python scripts/detect_webcam.py

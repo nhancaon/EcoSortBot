@@ -26,6 +26,7 @@ def main():
     if args.resume:
         last = ROOT / "runs" / args.name / "weights" / "last.pt"
         YOLO(str(last)).train(resume=True)
+        save_report(args.name)
         return
 
     model = YOLO(str(ROOT / "models" / args.model) if (ROOT / "models" / args.model).exists() else args.model)
@@ -45,6 +46,13 @@ def main():
     )
     best = ROOT / "runs" / args.name / "weights" / "best.pt"
     print(f"\nXong! Model tốt nhất: {best}")
+    save_report(args.name)
+
+
+def save_report(name: str):
+    """Lưu báo cáo kết quả vào reports/training/<name>/ (được đưa lên git, khác runs/)."""
+    from train_report import report
+    report(name)
 
 
 if __name__ == "__main__":  # bắt buộc trên Windows khi workers > 0
