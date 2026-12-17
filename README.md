@@ -31,17 +31,22 @@ Nếu báo lỗi script bị chặn: `Set-ExecutionPolicy -Scope CurrentUser Rem
    ```powershell
    python scripts/download_dataset.py --workspace <ws> --project <proj> --version <n>
    ```
-2. **Train**
+2. **Chia lại dataset** (dataset gốc chia train/valid/test rất lệch giữa các lớp)
    ```powershell
-   python scripts/train.py --data datasets/waste/data.yaml --epochs 100
+   python scripts/resplit_dataset.py
    ```
-   Xem kết quả: `runs/waste/results.png`, `confusion_matrix.png`. mAP50 > 0.7 là ổn.
-3. **Test webcam** — đưa chai nhựa, lon, giấy ra trước camera
+   Gộp toàn bộ ảnh rồi chia phân tầng 70/20/10 theo từng lớp → `datasets/waste_split/` (dataset gốc giữ nguyên).
+3. **Train**
+   ```powershell
+   python scripts/train.py --data datasets/waste_split/data.yaml --epochs 100 --imgsz 416 --batch 32 --name waste_split
+   ```
+   Xem kết quả: `runs/waste_split/results.png`, `confusion_matrix.png`. mAP50 > 0.7 là ổn.
+4. **Test webcam** — đưa chai nhựa, lon, giấy ra trước camera
    ```powershell
    python scripts/detect_webcam.py
    ```
    Nhấn `S` chụp ảnh môi trường thật vào `datasets/captured/` → gán nhãn trên Roboflow → thêm vào dataset → train lại.
-4. **(Sau này) Export cho Pi**
+5. **(Sau này) Export cho Pi**
    ```powershell
    python scripts/export_pi.py --model runs/waste/weights/best.pt
    ```
