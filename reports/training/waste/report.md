@@ -1,6 +1,6 @@
 # Báo cáo train: `waste`
 
-- Thời gian tạo báo cáo: 2026-12-17 14:56
+- Thời gian tạo báo cáo: 2026-12-17 21:58
 - Dataset: `datasets/waste/data.yaml` — xem [báo cáo dataset](../../datasets/waste/report.md)
 
 ## Tham số train
