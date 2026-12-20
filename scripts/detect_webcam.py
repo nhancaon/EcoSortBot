@@ -3,11 +3,20 @@
 In ra "mục tiêu" (loại rác, thùng phân loại, tâm cx/cy, độ lệch so với giữa khung)
 — đây chính là dữ liệu sau này gửi cho phần điều khiển robot/cánh tay.
 
+Các bước lọc (theo thứ tự): model rác -> bỏ khung dính người -> vùng ROI -> tracking + khoá mục tiêu.
+
 Ví dụ:
     python scripts/detect_webcam.py                          # tự lấy model mới nhất trong runs/
     python scripts/detect_webcam.py --model runs/waste/weights/best.pt
     python scripts/detect_webcam.py --source test.mp4        # chạy trên video/ảnh
-Nhấn Q để thoát, S để chụp ảnh (lưu vào datasets/captured/ để gán nhãn thêm).
+    python scripts/detect_webcam.py --roi-top 0.4            # camera robot nhìn xuống sàn
+    python scripts/detect_webcam.py --source test.mp4 --no-show --save out/   # không màn hình
+
+Phím:
+    S  chụp ảnh CÓ RÁC   -> datasets/captured/trash/       (sau này cần gán nhãn)
+    B  chụp ảnh NỀN      -> datasets/captured/background/  (KHÔNG có rác: phòng, sàn, người...
+                                                            không cần gán nhãn)
+    Q  thoát
 """
 import argparse
 import time
@@ -175,6 +184,25 @@ def draw(frame, targets: list[dict], target: dict | None, fps: float, people: li
     cv2.putText(frame, f"FPS {fps:.1f}", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
 
 
+CAPTURE_DIRS = {  # phím -> thư mục lưu ảnh gốc (chưa vẽ khung)
+    ord("s"): ROOT / "datasets" / "captured" / "trash",
+    ord("b"): ROOT / "datasets" / "captured" / "background",
+}
+
+
+def count_captured() -> dict[int, int]:
+    return {k: len(list(d.glob("*.jpg"))) if d.exists() else 0 for k, d in CAPTURE_DIRS.items()}
+
+
+def save_capture(raw, key: int, counts: dict[int, int]):
+    d = CAPTURE_DIRS[key]
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / f"img_{int(time.time() * 1000)}.jpg"
+    cv2.imwrite(str(f), raw)
+    counts[key] += 1
+    print(f"Đã lưu {f} (tổng {d.name}: {counts[key]})")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=None)
@@ -210,7 +238,7 @@ def main():
     if not cap.isOpened():
         raise SystemExit(f"Không mở được nguồn: {args.source}")
 
-    cap_dir = ROOT / "datasets" / "captured"
+    counts = count_captured()
     save_dir = Path(args.save) if args.save else None
     if save_dir:
         save_dir.mkdir(parents=True, exist_ok=True)
@@ -249,15 +277,14 @@ def main():
 
         if args.no_show:
             continue
+        cv2.putText(frame, f"S: co rac {counts[ord('s')]} | B: nen {counts[ord('b')]} | Q: thoat",
+                    (10, frame.shape[0] - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2)
         cv2.imshow("EcoSortBot - Waste Detection", frame)
         key = cv2.waitKey(1) & 0xFF
         if key == ord("q"):
             break
-        if key == ord("s"):
-            cap_dir.mkdir(parents=True, exist_ok=True)
-            f = cap_dir / f"img_{int(now * 1000)}.jpg"
-            cv2.imwrite(str(f), raw)
-            print(f"Đã lưu {f}")
+        if key in CAPTURE_DIRS:
+            save_capture(raw, key, counts)
 
     cap.release()
     cv2.destroyAllWindows()
