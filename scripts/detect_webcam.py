@@ -132,13 +132,30 @@ def remove_people(targets: list[dict], people: list[tuple], thr: float = 0.5) ->
     return keep, dropped
 
 
+def filter_roi(targets: list[dict], frame_h: int, roi_top: float) -> list[dict]:
+    """Chỉ giữ vật có tâm nằm dưới đường y = roi_top * chiều cao khung.
+    Camera robot nhìn chéo xuống sàn nên rác thật luôn ở phần dưới ảnh; phần trên
+    (tường, người đứng, đồ đạc) chỉ gây báo nhầm. roi_top = 0 nghĩa là tắt."""
+    if roi_top <= 0:
+        return targets
+    y_min = roi_top * frame_h
+    return [t for t in targets if t["cy"] >= y_min]
+
+
 def pick_target(targets: list[dict]) -> dict | None:
     """Chọn vật để gắp: vật thấp nhất trong khung (cy lớn nhất) = gần robot nhất."""
     return max(targets, key=lambda t: t["cy"]) if targets else None
 
 
-def draw(frame, targets: list[dict], target: dict | None, fps: float, people: list[tuple] = ()):
+def draw(frame, targets: list[dict], target: dict | None, fps: float, people: list[tuple] = (),
+         roi_top: float = 0):
     h, w = frame.shape[:2]
+    if roi_top > 0:  # làm tối vùng bị bỏ qua phía trên + kẻ đường ranh giới ROI
+        y = int(roi_top * h)
+        frame[:y] = (frame[:y] * 0.45).astype(frame.dtype)
+        cv2.line(frame, (0, y), (w, y), (255, 0, 255), 1)
+        cv2.putText(frame, "ROI: chi xet rac duoi duong nay", (10, y - 8), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.5, (255, 0, 255), 1)
     for p in people:  # người: khung xám mảnh, để biết vùng nào đã bị loại khỏi danh sách rác
         cv2.rectangle(frame, p[:2], p[2:], (160, 160, 160), 1)
         cv2.putText(frame, "person (bo qua)", (p[0], max(15, p[1] - 6)), cv2.FONT_HERSHEY_SIMPLEX,
@@ -166,6 +183,8 @@ def main():
     ap.add_argument("--imgsz", type=int, default=None, help="mặc định: lấy đúng imgsz lúc train của model")
     ap.add_argument("--no-person-filter", action="store_true", help="tắt lọc người")
     ap.add_argument("--person-conf", type=float, default=0.4, help="ngưỡng tin cậy khi nhận diện người")
+    ap.add_argument("--roi-top", type=float, default=0.0,
+                    help="bỏ qua phần trên khung hình: 0 = tắt (webcam laptop), ~0.4 khi camera robot nhìn xuống sàn")
     ap.add_argument("--no-track", action="store_true", help="tắt tracking/xác nhận (mỗi khung xử lý độc lập)")
     ap.add_argument("--min-frames", type=int, default=5, help="số khung liên tiếp để xác nhận 1 vật")
     ap.add_argument("--max-missed", type=int, default=10, help="số khung giữ khoá khi mục tiêu tạm mất dạng")
@@ -208,12 +227,13 @@ def main():
         targets = detect_trash(model, frame, args.imgsz, args.conf, track=lock is not None)
         people = detect_people(person_model, frame, args.person_conf) if person_model else []
         targets, dropped = remove_people(targets, people)
+        targets = filter_roi(targets, frame.shape[0], args.roi_top)
         target = lock.update(targets) if lock else pick_target(targets)
 
         now = time.time()
         fps = 1 / max(now - prev, 1e-6)
         prev = now
-        draw(frame, targets, target, fps, people)
+        draw(frame, targets, target, fps, people, args.roi_top)
         if args.no_show and not target:
             print(f"frame {n_frame}: chưa có mục tiêu")
         if args.no_show and dropped:
