@@ -101,6 +101,8 @@ def warnings_for(stats: dict) -> list[str]:
     sh = shares(stats)
     for i, name in enumerate(stats["names"]):
         for s in ["valid", "test"]:
+            if not stats["n_images"][s]:  # split không tồn tại (vd bộ real_test chỉ có test) -> bỏ qua
+                continue
             n = stats["boxes"][s][i]
             if n == 0:
                 warns.append(f"**{name}** không có khung nào trong `{s}` → không chấm được lớp này.")
@@ -115,7 +117,9 @@ def warnings_for(stats: dict) -> list[str]:
         if stats["n_missing"][s]:
             warns.append(f"`{s}` có {stats['n_missing'][s]} ảnh thiếu file nhãn.")
     bg = bg_pct(stats, "train")
-    if bg < BG_MIN_PCT:
+    if not stats["n_images"]["train"]:
+        pass  # không có tập train (bộ test riêng) -> không cần ảnh nền
+    elif bg < BG_MIN_PCT:
         warns.append(f"`train` có {bg:.1f}% ảnh nền (không có vật) → model chưa học \"không phải rác\", "
                      f"dễ báo nhầm người/đồ vật. Nên thêm ảnh nền tới khoảng 5-10%.")
     elif bg > BG_MAX_PCT:
