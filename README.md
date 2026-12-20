@@ -7,13 +7,23 @@ Giai đoạn 2: Export sang Raspberry Pi + điều khiển xe & cánh tay gắp.
 ```
 EcoSortBot/
 ├── .venv/                  môi trường Python (torch GPU + ultralytics)
-├── datasets/               dữ liệu (waste/, captured/ ảnh tự chụp)
-├── models/                 model pretrain / model đã export
-├── runs/                   kết quả train (runs/waste/weights/best.pt)
+├── datasets/               dữ liệu (không lên git)
+│   ├── waste/              dataset gốc Roboflow
+│   ├── waste_split/        dataset chia lại phân tầng 70/20/10
+│   ├── captured/           ảnh tự chụp: trash/ (cần gán nhãn), background/ (ảnh nền),
+│   │                       trash_labeled/{images,labels} (đã gán nhãn)
+│   └── real_test/          bộ test ẢNH THẬT, không bao giờ dùng để train
+├── models/                 model pretrain (yolo11n.pt - COCO, dùng cả để lọc người)
+├── runs/                   kết quả train (không lên git)
+├── reports/                báo cáo dataset + kết quả train (CÓ lên git)
 └── scripts/
     ├── download_dataset.py tải dataset từ Roboflow
-    ├── train.py            train YOLO trên GPU
-    ├── detect_webcam.py    chạy realtime bằng webcam, in ra mục tiêu gắp
+    ├── resplit_dataset.py  chia lại dataset phân tầng
+    ├── dataset_report.py   kiểm tra phân bố lớp + ảnh nền trước khi train
+    ├── add_captured.py     thêm ảnh tự chụp (nền + rác thật) vào dataset
+    ├── train.py            train YOLO trên GPU (tự tạo báo cáo khi xong)
+    ├── train_report.py     báo cáo / so sánh kết quả train
+    ├── detect_webcam.py    chạy realtime, lọc nhầm, in ra mục tiêu gắp
     └── export_pi.py        export NCNN cho Raspberry Pi
 ```
 
@@ -50,10 +60,26 @@ Nếu báo lỗi script bị chặn: `Set-ExecutionPolicy -Scope CurrentUser Rem
    So sánh 2 lần train: `python scripts/train_report.py --compare waste waste_split`
 4. **Test webcam** — đưa chai nhựa, lon, giấy ra trước camera
    ```powershell
-   python scripts/detect_webcam.py
+   python scripts/detect_webcam.py                 # webcam laptop
+   python scripts/detect_webcam.py --roi-top 0.4   # camera robot nhìn xuống sàn
    ```
-   Nhấn `S` chụp ảnh môi trường thật vào `datasets/captured/` → gán nhãn trên Roboflow → thêm vào dataset → train lại.
-5. **(Sau này) Export cho Pi**
+   Các bước lọc báo nhầm (bật sẵn): bỏ khung rác dính người (YOLO COCO) → vùng ROI → tracking ByteTrack
+   (vật phải có mặt ≥ 5 khung mới được xác nhận, khoá mục tiêu theo ID). Màu khung: đỏ = mục tiêu đang
+   khoá, xanh = đã xác nhận, vàng mảnh = mới thấy, xám = người (bỏ qua).
+   Phím: `S` chụp ảnh **có rác** → `captured/trash/`, `B` chụp ảnh **nền** (không có rác: phòng, sàn,
+   người) → `captured/background/`, `Q` thoát.
+5. **Thêm ảnh tự chụp rồi train lại**
+   - Ảnh nền (phím B): không cần gán nhãn. Nên đa dạng phòng/góc/ánh sáng và ưu tiên đúng những cảnh
+     model đang báo nhầm.
+   - Ảnh có rác (phím S): gán nhãn (Roboflow/LabelImg, xuất dạng YOLO) rồi để vào
+     `captured/trash_labeled/images/` + `labels/`.
+   ```powershell
+   python scripts/add_captured.py --base datasets/waste_split --out datasets/waste_v3
+   python scripts/train.py --data datasets/waste_v3/data.yaml --epochs 100 --imgsz 416 --batch 32 --name waste_v3
+   ```
+   `add_captured.py` giữ riêng 50 ảnh rác thật làm `datasets/real_test/`. Từ đó mọi báo cáo train đều chấm
+   thêm trên bộ ảnh thật này → so sánh công bằng giữa các lần train.
+6. **(Sau này) Export cho Pi**
    ```powershell
    python scripts/export_pi.py --model runs/waste/weights/best.pt
    ```
@@ -61,8 +87,9 @@ Nếu báo lỗi script bị chặn: `Set-ExecutionPolicy -Scope CurrentUser Rem
 ## Dữ liệu đầu ra cho robot
 `detect_webcam.py` in ra mỗi khung hình:
 ```
-TARGET cls=plastic_bottle bin=PLASTIC cx=402 cy=371 offset_x=+82 size=120x210
+TARGET id=3 cls=PLASTIC bin=PLASTIC cx=402 cy=371 offset_x=+82 size=120x210
 ```
+- `id`: ID ByteTrack của vật đang khoá — giữ nguyên qua các khung hình (robot không đổi mục tiêu giữa chừng)
 - `offset_x`: robot xoay trái (<0) / phải (>0) cho đến khi ≈ 0
 - `size` / `cy`: tiến tới đến khi đủ lớn → vào vùng gắp
 - `bin`: thùng để thả rác (sửa `BIN_KEYWORDS` trong script cho khớp tên lớp dataset)
