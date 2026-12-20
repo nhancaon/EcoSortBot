@@ -48,10 +48,14 @@ def main():
     ap.add_argument("--model", default=None)
     ap.add_argument("--source", default="0", help="0 = webcam, hoặc đường dẫn video/ảnh")
     ap.add_argument("--conf", type=float, default=0.5)
-    ap.add_argument("--imgsz", type=int, default=640)
+    ap.add_argument("--imgsz", type=int, default=None, help="mặc định: lấy đúng imgsz lúc train của model")
     args = ap.parse_args()
 
     model = YOLO(args.model or latest_model())
+    # Ảnh vào lúc chạy phải cùng cỡ với lúc train, nếu không model "nhìn" vật to/nhỏ khác đi -> đoán sai
+    if args.imgsz is None:
+        args.imgsz = int(model.overrides.get("imgsz", 640))
+    print(f"Model: {model.ckpt_path} | imgsz={args.imgsz}")
     src = int(args.source) if args.source.isdigit() else args.source
     cap = cv2.VideoCapture(src)
     if not cap.isOpened():
