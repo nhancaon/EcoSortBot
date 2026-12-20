@@ -4,3 +4,4 @@ ultralytics
 roboflow
 opencv-python
 pyyaml
+lap>=0.5.12     # ByteTrack (tracking trong detect_webcam.py)
