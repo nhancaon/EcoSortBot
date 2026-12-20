@@ -1,8 +1,9 @@
 # Báo cáo dataset: `waste_split`
 
-- Thời gian: 2026-12-17 14:52
+- Thời gian: 2026-12-21 00:09
 - Thư mục: `datasets\waste_split`
 - Tổng số ảnh: **10,464** — train: 7,325 (70%), valid: 2,092 (20%), test: 1,047 (10%)
+- Ảnh nền (không có vật, nhãn rỗng): train: 0 (0.0%), valid: 0 (0.0%), test: 0 (0.0%)
 
 ![Phân bố](distribution.png)
 
@@ -30,6 +31,6 @@
 
 ## Kiểm tra
 
-- ✅ Không có vấn đề: lớp nào cũng đủ mẫu và chia đều ở cả 3 split.
+- ⚠️ `train` có 0.0% ảnh nền (không có vật) → model chưa học "không phải rác", dễ báo nhầm người/đồ vật. Nên thêm ảnh nền tới khoảng 5-10%.
 
-_Ngưỡng: valid/test mỗi lớp ≥ 100 khung; tỉ lệ mỗi lớp lệch ≤ 10 điểm % so với tỉ lệ chung._
+_Ngưỡng: valid/test mỗi lớp ≥ 100 khung; tỉ lệ mỗi lớp lệch ≤ 10 điểm % so với tỉ lệ chung; ảnh nền trong train 1-20%._

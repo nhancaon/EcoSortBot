@@ -1,8 +1,9 @@
 # Báo cáo dataset: `waste`
 
-- Thời gian: 2026-12-17 14:51
+- Thời gian: 2026-12-21 00:07
 - Thư mục: `datasets\waste`
 - Tổng số ảnh: **10,464** — train: 7,324 (70%), valid: 2,098 (20%), test: 1,042 (10%)
+- Ảnh nền (không có vật, nhãn rỗng): train: 0 (0.0%), valid: 0 (0.0%), test: 0 (0.0%)
 
 ![Phân bố](distribution.png)
 
@@ -38,5 +39,6 @@
 - ⚠️ **PAPER**: 31% số khung nằm ở `test`, lệch +21 điểm so với tỉ lệ chung 10%.
 - ⚠️ **PLASTIC**: 4% số khung nằm ở `valid`, lệch -16 điểm so với tỉ lệ chung 20%.
 - ⚠️ **PLASTIC**: 27% số khung nằm ở `test`, lệch +17 điểm so với tỉ lệ chung 10%.
+- ⚠️ `train` có 0.0% ảnh nền (không có vật) → model chưa học "không phải rác", dễ báo nhầm người/đồ vật. Nên thêm ảnh nền tới khoảng 5-10%.
 
-_Ngưỡng: valid/test mỗi lớp ≥ 100 khung; tỉ lệ mỗi lớp lệch ≤ 10 điểm % so với tỉ lệ chung._
+_Ngưỡng: valid/test mỗi lớp ≥ 100 khung; tỉ lệ mỗi lớp lệch ≤ 10 điểm % so với tỉ lệ chung; ảnh nền trong train 1-20%._

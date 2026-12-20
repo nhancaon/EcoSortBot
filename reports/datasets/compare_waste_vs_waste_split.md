@@ -1,6 +1,6 @@
 # So sánh dataset: `waste` → `waste_split`
 
-- Thời gian: 2026-12-17 14:52
+- Thời gian: 2026-12-21 00:09
 - Số ảnh `waste`: train 7,324, valid 2,098, test 1,042
 - Số ảnh `waste_split`: train 7,325, valid 2,092, test 1,047
 
@@ -26,7 +26,7 @@
 | PAPER | 68 / 1 / 31 | 73 / 18 / 9 |
 | PLASTIC | 70 / 4 / 27 | 66 / 24 / 10 |
 
-- Cảnh báo `waste`: **8** — cảnh báo `waste_split`: **0**
+- Cảnh báo `waste`: **9** — cảnh báo `waste_split`: **1**
 
 | Trước | Sau |
 |---|---|

@@ -32,8 +32,11 @@ IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 # Ngưỡng cảnh báo
 MIN_BOXES = 100      # valid/test của 1 lớp ít hơn số khung này -> điểm mAP lớp đó không đáng tin
 MAX_DEVIATION = 10   # tỉ lệ % của 1 lớp trong 1 split lệch quá 10 điểm so với tỉ lệ chung
+# Ảnh nền (không có vật, file nhãn rỗng) dạy model "đây không phải rác" -> giảm báo nhầm.
+# Ultralytics khuyến nghị 0-10%; nghiên cứu rác trên sông (arXiv 2510.23798) thấy 30-40% lại tăng báo nhầm.
+BG_MIN_PCT, BG_MAX_PCT = 1, 20
 
-# Màu (bảng màu phân loại đã kiểm chứng an toàn cho người mù màu, 3 màu đầu)
+# Màu (bảng màu phân loại đã kiểm chứng an toàn cho người mù màu, 3 màu đầu) 
 SPLIT_COLORS = {"train": "#257de0", "valid": "#f47230", "test": "#00b894"}
 INK, INK_2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 
@@ -111,7 +114,18 @@ def warnings_for(stats: dict) -> list[str]:
     for s in SPLITS:
         if stats["n_missing"][s]:
             warns.append(f"`{s}` có {stats['n_missing'][s]} ảnh thiếu file nhãn.")
+    bg = bg_pct(stats, "train")
+    if bg < BG_MIN_PCT:
+        warns.append(f"`train` có {bg:.1f}% ảnh nền (không có vật) → model chưa học \"không phải rác\", "
+                     f"dễ báo nhầm người/đồ vật. Nên thêm ảnh nền tới khoảng 5-10%.")
+    elif bg > BG_MAX_PCT:
+        warns.append(f"`train` có {bg:.1f}% ảnh nền (> {BG_MAX_PCT}%) → quá nhiều có thể làm model bỏ sót rác.")
     return warns
+
+
+def bg_pct(stats: dict, split: str) -> float:
+    """% ảnh nền (file nhãn rỗng) trong 1 split."""
+    return 100 * stats["n_empty"][split] / (stats["n_images"][split] or 1)
 
 
 # ----------------------------------------------------------------- xuất file
@@ -189,6 +203,8 @@ def write_markdown(stats: dict, path: Path):
          f"- Tổng số ảnh: **{total_imgs:,}** — "
          + ", ".join(f"{s}: {stats['n_images'][s]:,} ({100 * stats['n_images'][s] / (total_imgs or 1):.0f}%)"
                      for s in SPLITS),
+         "- Ảnh nền (không có vật, nhãn rỗng): "
+         + ", ".join(f"{s}: {stats['n_empty'][s]:,} ({bg_pct(stats, s):.1f}%)" for s in SPLITS),
          "", "![Phân bố](distribution.png)", "",
          "## Số khung (bounding box) mỗi lớp", "",
          "| Lớp | train | valid | test | Tổng | % train / valid / test |",
@@ -208,7 +224,7 @@ def write_markdown(stats: dict, path: Path):
     L += ["", "## Kiểm tra", ""]
     L += [f"- ⚠️ {w}" for w in warns] if warns else ["- ✅ Không có vấn đề: lớp nào cũng đủ mẫu và chia đều ở cả 3 split."]
     L += ["", f"_Ngưỡng: valid/test mỗi lớp ≥ {MIN_BOXES} khung; tỉ lệ mỗi lớp lệch ≤ {MAX_DEVIATION} điểm % "
-              "so với tỉ lệ chung._", ""]
+              f"so với tỉ lệ chung; ảnh nền trong train {BG_MIN_PCT}-{BG_MAX_PCT}%._", ""]
     path.write_text("\n".join(L), encoding="utf-8")
 
 
@@ -222,7 +238,8 @@ def report(data_yaml: Path) -> dict:
     write_markdown(stats, out / "report.md")
 
     # In tóm tắt ra terminal
-    print(f"\nDataset {stats['name']}: " + ", ".join(f"{s}={stats['n_images'][s]}" for s in SPLITS) + " ảnh")
+    print(f"\nDataset {stats['name']}: " + ", ".join(f"{s}={stats['n_images'][s]}" for s in SPLITS) + " ảnh"
+          + " | ảnh nền: " + ", ".join(f"{s}={stats['n_empty'][s]}" for s in SPLITS))
     print(f"{'Lop':<15}" + "".join(f"{s:>9}" for s in SPLITS))
     for i, n in enumerate(stats["names"]):
         print(f"{n:<15}" + "".join(f"{stats['boxes'][s][i]:>9}" for s in SPLITS))
