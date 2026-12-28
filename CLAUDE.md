@@ -5,6 +5,7 @@ Người dùng nói tiếng Việt — trả lời bằng tiếng Việt.
 ## Mục tiêu
 Robot di chuyển nhận diện rác, gắp và phân loại vào thùng. Phần cứng cuối: Raspberry Pi + camera + xe + cánh tay gắp.
 **Đã chốt:** xe robot DI CHUYỂN, camera GẮN TRÊN XE (không phải tay máy đứng yên / camera cố định nhìn bàn).
+Camera robot: webcam USB UVC "USB Camera" (VID 4C4A PID 4A55), trên laptop là `--source 1`; dùng 640x480 MJPG (~25 fps đo được). Không khoá phơi sáng bằng code (ảnh tối đen, cài đặt dính trên webcam tới khi cắm lại). Trên Pi dùng OpenCV/V4L2, không cần picamera2.
 Mô hình: YOLO11n (chỉ khung) cho phần cơ bản; YOLO11n-seg chỉ là thí nghiệm so sánh ở phần nâng cao.
 Kế hoạch đầy đủ: `docs/ke-hoach.md`. Nguồn + số liệu: `docs/research/tong_quan_nghien_cuu.md` — đọc trước khi tư vấn về model, dataset, hiệu chuẩn, động học, đánh giá.
 **Hiện tại chưa có phần cứng** → giai đoạn 1 làm phần nhận diện trên laptop (webcam mô phỏng camera robot), sau đó export NCNN sang Pi.
@@ -51,4 +52,4 @@ Kế hoạch đầy đủ: `docs/ke-hoach.md`. Nguồn + số liệu: `docs/rese
 - [ ] Người dùng test lại webcam; chụp ~500-1000 ảnh nền (phím B) + 30-60 vật rác thật x 5-10 ảnh (phím 1-6 + N + S), duyệt nhãn sơ bộ rồi chuyển sang trash_labeled (giữ tên file)
 - [ ] `add_captured.py` → `waste_v3` + `real_test`, train lần 3, so sánh trên real_test
 - [ ] Giai đoạn 2 (Claude làm được): bỏ phiếu nhãn theo ID, máy trạng thái in lệnh lái, script hiệu chuẩn homography sàn
-- [ ] (Sau) Raspberry Pi: OS 64-bit, picamera2, export NCNN, code điều khiển xe/cánh tay theo `offset_x`, `cy`/size, `bin`
+- [ ] (Sau) Raspberry Pi: OS 64-bit, webcam USB qua V4L2, export NCNN, code điều khiển xe/cánh tay theo `offset_x`, `cy`/size, `bin`
