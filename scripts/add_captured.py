@@ -11,6 +11,11 @@
                              Đây là bộ đo duy nhất cho biết model chạy tốt NGOÀI ĐỜI hay không
                              (tập test của dataset gốc toàn ảnh mạng).
 
+Chia theo NHÓM, không theo từng ảnh: ảnh tên "<nhóm>__<số>.jpg" (detect_webcam.py --tag chai01)
+thuộc nhóm "chai01". Mọi ảnh cùng nhóm vào CÙNG một tập. Nếu chia từng ảnh, nhiều ảnh gần giống
+nhau của cùng một chai sẽ nằm cả ở train lẫn test -> điểm test cao giả. Ảnh không có "__" thì mỗi
+ảnh là một nhóm riêng (script sẽ cảnh báo).
+
 Ảnh nền bị giới hạn tối đa --bg-max % số ảnh train (mặc định 10%, theo khuyến nghị Ultralytics);
 thừa thì bỏ bớt ngẫu nhiên. Tự chạy dataset_report để so sánh trước/sau.
 
@@ -35,11 +40,38 @@ def images_in(d: Path) -> list[Path]:
     return sorted(p for p in d.iterdir() if p.suffix.lower() in IMG_EXTS) if d.exists() else []
 
 
-def split(items: list, ratios: list[float], rng: random.Random) -> dict[str, list]:
-    items = items[:]
-    rng.shuffle(items)
-    n_tr, n_va = round(len(items) * ratios[0]), round(len(items) * ratios[1])
-    return {"train": items[:n_tr], "valid": items[n_tr:n_tr + n_va], "test": items[n_tr + n_va:]}
+def group_of(img: Path) -> str:
+    """'chai01__1734.jpg' -> 'chai01'. Không có '__' -> chính tên ảnh (nhóm 1 ảnh)."""
+    return img.stem.split("__")[0] if "__" in img.stem else img.stem
+
+
+def groups(items: list, img_of=lambda x: x) -> dict[str, list]:
+    g: dict[str, list] = {}
+    for it in items:
+        g.setdefault(group_of(img_of(it)), []).append(it)
+    return g
+
+
+def split(items: list, ratios: list[float], rng: random.Random, img_of=lambda x: x) -> dict[str, list]:
+    """Chia theo nhóm: xáo thứ tự nhóm rồi lần lượt đổ cả nhóm vào tập đang thiếu nhất so với tỉ lệ."""
+    g = groups(items, img_of)
+    keys = sorted(g)
+    rng.shuffle(keys)
+    keys.sort(key=lambda k: -len(g[k]))  # nhóm lớn xếp trước cho dễ cân (sort ổn định giữ ngẫu nhiên khi bằng)
+    out = {sp: [] for sp in SPLITS}
+    total = max(len(items), 1)
+    for k in keys:
+        sp = min(SPLITS, key=lambda s: len(out[s]) / total - ratios[SPLITS.index(s)])
+        out[sp].extend(g[k])
+    return out
+
+
+def warn_ungrouped(name: str, items: list, img_of=lambda x: x):
+    n = sum("__" not in img_of(it).stem for it in items)
+    if n:
+        print(f"CẢNH BÁO: {n}/{len(items)} ảnh {name} không có tên nhóm (dạng <nhóm>__<số>.jpg) -> "
+              "mỗi ảnh tự thành 1 nhóm, ảnh gần giống nhau có thể lọt cả vào train lẫn test. "
+              "Lần sau chụp với detect_webcam.py --tag <tên>.")
 
 
 def put(img: Path, label: Path | None, ds: Path, sp: str, prefix: str):
@@ -90,6 +122,8 @@ def main():
           + (" (bỏ qua - gán nhãn rồi để vào trash_labeled/)" if unlabeled else ""))
     if not bgs and not real:
         raise SystemExit("Chưa có ảnh nào để thêm. Chụp bằng detect_webcam.py (phím B / S) trước.")
+    warn_ungrouped("nền", bgs)
+    warn_ungrouped("rác thật", real, lambda x: x[0])
 
     # --- Copy dataset gốc
     print(f"Copy {base.name} -> {out.name} ...")
@@ -106,13 +140,18 @@ def main():
         for img in items:
             put(img, None, out, sp, "bg_")
 
-    # --- Ảnh rác thật: giữ riêng --real-test ảnh làm bộ test thật, còn lại chia 70/20/10
-    rng.shuffle(real)
-    held, rest = real[:args.real_test], real[args.real_test:]
+    # --- Ảnh rác thật: giữ riêng nguyên nhóm cho đến khi đủ --real-test ảnh, còn lại chia 70/20/10
+    g = groups(real, lambda x: x[0])
+    keys = sorted(g)
+    rng.shuffle(keys)
+    held, rest = [], []
+    for k in keys:
+        (held if len(held) < args.real_test else rest).extend(g[k])
+    print(f"Ảnh rác thật: {len(g)} nhóm -> bộ test thật {len(held)} ảnh, còn {len(rest)} ảnh chia train/valid/test")
     if len(real) < args.real_test * 2 and real:
         print(f"Lưu ý: chỉ có {len(real)} ảnh rác thật; {len(held)} ảnh dùng làm bộ test thật, "
               f"{len(rest)} ảnh vào train. Nên chụp thêm (>= {args.real_test * 3}).")
-    for sp, items in split(rest, args.ratios, rng).items():
+    for sp, items in split(rest, args.ratios, rng, lambda x: x[0]).items():
         for img, lbl in items:
             put(img, lbl, out, sp, "real_")
     write_yaml(out, names, SPLITS)
