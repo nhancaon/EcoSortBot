@@ -19,6 +19,7 @@ Phím (chi tiết trong capture.py):
     Q    thoát
 """
 import argparse
+import platform
 import time
 from pathlib import Path
 
@@ -186,10 +187,37 @@ def draw(frame, targets: list[dict], target: dict | None, fps: float, people: li
     cv2.putText(frame, f"FPS {fps:.1f}", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
 
 
+def open_source(args) -> cv2.VideoCapture:
+    """Mở webcam (số) hoặc file video/ảnh. Với webcam: đặt độ phân giải, FPS, định dạng nén,
+    bộ đệm 1 khung, rồi IN RA thông số thật (webcam có thể không nhận mức yêu cầu)."""
+    if not args.source.isdigit():
+        return cv2.VideoCapture(args.source)
+    # Windows: DirectShow mở nhanh và nhận MJPG ổn định hơn backend mặc định (đã đo với webcam USB)
+    backend = cv2.CAP_DSHOW if platform.system() == "Windows" else cv2.CAP_ANY
+    cap = cv2.VideoCapture(int(args.source), backend)
+    if args.fourcc:  # MJPG: ảnh nén từ webcam -> nhiều webcam chỉ đạt 30 fps ở định dạng này
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*args.fourcc))
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, args.width)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, args.height)
+    cap.set(cv2.CAP_PROP_FPS, args.fps)
+    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # giữ ít khung cũ -> hình không bị trễ (có tác dụng trên Pi/V4L2)
+    if cap.isOpened():
+        w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        print(f"Camera {args.source}: yêu cầu {args.width}x{args.height} @{args.fps} {args.fourcc or ''} -> "
+              f"nhận {w}x{h} @{cap.get(cv2.CAP_PROP_FPS):.0f}"
+              + ("" if (w, h) == (args.width, args.height) else "  (KHÁC yêu cầu: ảnh chụp dataset sẽ khác cỡ!)"))
+    return cap
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=None)
-    ap.add_argument("--source", default="0", help="0 = webcam, hoặc đường dẫn video/ảnh")
+    ap.add_argument("--source", default="0",
+                    help="số camera (0 = camera laptop, thường 1 = webcam USB robot) hoặc đường dẫn video/ảnh")
+    ap.add_argument("--width", type=int, default=640, help="độ rộng ảnh webcam (model chỉ nhìn 416 nên 640 là đủ)")
+    ap.add_argument("--height", type=int, default=480)
+    ap.add_argument("--fps", type=int, default=30, help="FPS yêu cầu webcam (FPS xử lý thật hiện trên màn hình)")
+    ap.add_argument("--fourcc", default="MJPG", help="định dạng webcam: MJPG (mặc định) hoặc YUY2; '' = để webcam tự chọn")
     ap.add_argument("--conf", type=float, default=0.5)
     ap.add_argument("--imgsz", type=int, default=None, help="mặc định: lấy đúng imgsz lúc train của model")
     ap.add_argument("--no-person-filter", action="store_true", help="tắt lọc người")
@@ -218,8 +246,7 @@ def main():
     lock = None if args.no_track else TargetLock(args.min_frames, args.max_missed)
     if lock:
         print(f"Tracking: BẬT - xác nhận sau {args.min_frames} khung, giữ khoá {args.max_missed} khung")
-    src = int(args.source) if args.source.isdigit() else args.source
-    cap = cv2.VideoCapture(src)
+    cap = open_source(args)
     if not cap.isOpened():
         raise SystemExit(f"Không mở được nguồn: {args.source}")
 
