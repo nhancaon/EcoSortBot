@@ -148,8 +148,8 @@ Nguyên tắc: **làm từng phần riêng cho chạy được rồi mới ghép
 1. Test lại webcam với code mới: `python scripts/detect_webcam.py --roi-top 0.4`
 2. Đặt webcam thấp, nhìn xuống sàn **giống góc camera trên xe** (ví dụ cao khoảng 20–30 cm, chúc xuống).
 3. Chụp **ảnh nền** (sàn không có rác), mỗi chỗ một tag, ví dụ `--tag phongkhach`, rồi nhấn B. Mục tiêu 500–1000 ảnh, nhiều chỗ, nhiều ánh sáng.
-4. Chụp **ảnh rác thật**, mỗi vật một tag, ví dụ `--tag chai01`, rồi nhấn S, đổi góc và vị trí. Mục tiêu 30–60 vật, mỗi vật 5–10 ảnh.
-5. Gán nhãn ảnh rác bằng Roboflow, xuất dạng YOLO vào `datasets/captured/trash_labeled/`. **Giữ nguyên tên file** để giữ tag.
+4. Chụp **ảnh rác thật**: nhấn phím loại (1 nhựa … 6 hữu cơ), rồi S nhiều lần, đổi góc và vị trí; sang vật khác thì nhấn N. Mục tiêu 30–60 vật, mỗi vật 5–10 ảnh.
+5. Máy tự lưu nhãn sơ bộ vào `datasets/captured/trash_auto/`. **Kiểm tra và sửa** (Roboflow / X-AnyLabeling) rồi chuyển sang `datasets/captured/trash_labeled/`. **Giữ nguyên tên file** để giữ nhóm vật.
 6. `python scripts/add_captured.py` → `waste_v3` + `real_test`, rồi train lần 3, rồi so sánh với lần 2 **trên real_test**.
 
 → **Kết quả cần có:** con số "mAP trên ảnh thật" lần 2 so với lần 3. Đây là số quan trọng nhất cho chương đánh giá.

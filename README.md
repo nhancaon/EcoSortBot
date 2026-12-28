@@ -66,13 +66,16 @@ Nếu báo lỗi script bị chặn: `Set-ExecutionPolicy -Scope CurrentUser Rem
    Các bước lọc báo nhầm (bật sẵn): bỏ khung rác dính người (YOLO COCO) → vùng ROI → tracking ByteTrack
    (vật phải có mặt ≥ 5 khung mới được xác nhận, khoá mục tiêu theo ID). Màu khung: đỏ = mục tiêu đang
    khoá, xanh = đã xác nhận, vàng mảnh = mới thấy, xám = người (bỏ qua).
-   Phím: `S` chụp ảnh **có rác** → `captured/trash/`, `B` chụp ảnh **nền** (không có rác: phòng, sàn,
-   người) → `captured/background/`, `Q` thoát.
+   Phím chụp ảnh (không cần thoát chương trình):
+   `1`–`6` chọn loại rác cho vật mới (1 nhựa, 2 giấy, 3 carton, 4 kim loại, 5 thủy tinh, 6 hữu cơ; `0` nhiều loại),
+   `N` vật mới cùng loại, `S` chụp ảnh **có rác** + tự gán nhãn sơ bộ → `captured/trash_auto/`,
+   `B` chụp ảnh **nền** → `captured/background/` (tên nhóm = `--tag phongkhach`), `Q` thoát.
 5. **Thêm ảnh tự chụp rồi train lại**
    - Ảnh nền (phím B): không cần gán nhãn. Nên đa dạng phòng/góc/ánh sáng và ưu tiên đúng những cảnh
      model đang báo nhầm.
-   - Ảnh có rác (phím S): gán nhãn (Roboflow/LabelImg, xuất dạng YOLO) rồi để vào
-     `captured/trash_labeled/images/` + `labels/`.
+   - Ảnh có rác (phím S): nhãn sơ bộ trong `captured/trash_auto/` là do máy vẽ, **phải kiểm tra/sửa**
+     (Roboflow/X-AnyLabeling) rồi mới chuyển sang `captured/trash_labeled/images/` + `labels/`.
+     Giữ nguyên tên file (`nhua01__...`) vì phần trước `__` là nhóm vật dùng khi chia tập.
    ```powershell
    python scripts/add_captured.py --base datasets/waste_split --out datasets/waste_v3
    python scripts/train.py --data datasets/waste_v3/data.yaml --epochs 100 --imgsz 416 --batch 32 --name waste_v3
