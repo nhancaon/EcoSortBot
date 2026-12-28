@@ -12,11 +12,11 @@ Ví dụ:
     python scripts/detect_webcam.py --roi-top 0.4            # camera robot nhìn xuống sàn
     python scripts/detect_webcam.py --source test.mp4 --no-show --save out/   # không màn hình
 
-Phím:
-    S  chụp ảnh CÓ RÁC   -> datasets/captured/trash/       (sau này cần gán nhãn)
-    B  chụp ảnh NỀN      -> datasets/captured/background/  (KHÔNG có rác: phòng, sàn, người...
-                                                            không cần gán nhãn)
-    Q  thoát
+Phím (chi tiết trong capture.py):
+    1-6  chọn loại rác: 1 nhựa 2 giấy 3 carton 4 kim loại 5 thủy tinh 6 hữu cơ | 0 nhiều loại
+    N    vật mới cùng loại        S  chụp ảnh có rác + tự gán nhãn sơ bộ -> captured/trash_auto/
+    B    chụp ảnh nền -> captured/background/ (tên nhóm = --tag, vd phongkhach)
+    Q    thoát
 """
 import argparse
 import time
@@ -24,6 +24,8 @@ from pathlib import Path
 
 import cv2
 from ultralytics import YOLO
+
+from capture import CaptureSession
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -184,28 +186,6 @@ def draw(frame, targets: list[dict], target: dict | None, fps: float, people: li
     cv2.putText(frame, f"FPS {fps:.1f}", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
 
 
-CAPTURE_DIRS = {  # phím -> thư mục lưu ảnh gốc (chưa vẽ khung)
-    ord("s"): ROOT / "datasets" / "captured" / "trash",
-    ord("b"): ROOT / "datasets" / "captured" / "background",
-}
-
-
-def count_captured() -> dict[int, int]:
-    return {k: len(list(d.glob("*.jpg"))) if d.exists() else 0 for k, d in CAPTURE_DIRS.items()}
-
-
-def save_capture(raw, key: int, counts: dict[int, int], tag: str = ""):
-    """tag = tên nhóm (vd chai01). Tên file "<tag>__<ms>.jpg" để add_captured.py
-    xếp mọi ảnh cùng nhóm vào CÙNG một tập (train/valid/test), tránh rò rỉ dữ liệu."""
-    d = CAPTURE_DIRS[key]
-    d.mkdir(parents=True, exist_ok=True)
-    ms = int(time.time() * 1000)
-    f = d / (f"{tag}__{ms}.jpg" if tag else f"img_{ms}.jpg")
-    cv2.imwrite(str(f), raw)
-    counts[key] += 1
-    print(f"Đã lưu {f} (tổng {d.name}: {counts[key]})")
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=None)
@@ -220,8 +200,8 @@ def main():
     ap.add_argument("--min-frames", type=int, default=5, help="số khung liên tiếp để xác nhận 1 vật")
     ap.add_argument("--max-missed", type=int, default=10, help="số khung giữ khoá khi mục tiêu tạm mất dạng")
     ap.add_argument("--no-show", action="store_true", help="không mở cửa sổ (Raspberry Pi không màn hình / chạy test)")
-    ap.add_argument("--tag", default="",
-                    help="tên nhóm cho ảnh chụp bằng S/B: 1 vật (vd chai01) hoặc 1 cảnh nền (vd phongkhach)")
+    ap.add_argument("--tag", default="nen",
+                    help="tên nhóm cho ảnh NỀN (phím B), mỗi chỗ chụp 1 tên: phongkhach, hanhlang...")
     ap.add_argument("--save", default=None, help="thư mục lưu từng khung hình đã vẽ khung (để xem lại)")
     args = ap.parse_args()
 
@@ -243,7 +223,7 @@ def main():
     if not cap.isOpened():
         raise SystemExit(f"Không mở được nguồn: {args.source}")
 
-    counts = count_captured()
+    session = CaptureSession(ROOT / "datasets" / "captured", model.names, args.tag)
     save_dir = Path(args.save) if args.save else None
     if save_dir:
         save_dir.mkdir(parents=True, exist_ok=True)
@@ -260,6 +240,7 @@ def main():
         targets = detect_trash(model, frame, args.imgsz, args.conf, track=lock is not None)
         people = detect_people(person_model, frame, args.person_conf) if person_model else []
         targets, dropped = remove_people(targets, people)
+        label_boxes = targets  # khung dùng cho nhãn sơ bộ: mọi khung rác (cả ngoài ROI), trừ khung dính người
         targets = filter_roi(targets, frame.shape[0], args.roi_top)
         target = lock.update(targets) if lock else pick_target(targets)
 
@@ -282,14 +263,13 @@ def main():
 
         if args.no_show:
             continue
-        cv2.putText(frame, f"S: co rac {counts[ord('s')]} | B: nen {counts[ord('b')]} | Q: thoat",
-                    (10, frame.shape[0] - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2)
+        cv2.putText(frame, session.status(), (10, frame.shape[0] - 12), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.5, (255, 255, 255), 2)
         cv2.imshow("EcoSortBot - Waste Detection", frame)
         key = cv2.waitKey(1) & 0xFF
         if key == ord("q"):
             break
-        if key in CAPTURE_DIRS:
-            save_capture(raw, key, counts, args.tag)
+        session.handle_key(key, raw, label_boxes)
 
     cap.release()
     cv2.destroyAllWindows()

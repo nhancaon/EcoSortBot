@@ -2,7 +2,8 @@
 
 Đầu vào (trong datasets/captured/):
     background/              ảnh NỀN không có rác (phím B) -> tự tạo file nhãn rỗng
-    trash_labeled/images/    ảnh CÓ rác (phím S) SAU KHI đã gán nhãn
+    trash_auto/              ảnh CÓ rác (phím S) + nhãn sơ bộ do máy vẽ -> CHƯA DUYỆT, script bỏ qua
+    trash_labeled/images/    ảnh CÓ rác SAU KHI bạn đã kiểm tra/sửa nhãn
     trash_labeled/labels/    file nhãn YOLO .txt tương ứng (xuất từ Roboflow/LabelImg dạng YOLO)
 
 Đầu ra:
@@ -117,9 +118,9 @@ def main():
     no_label = [img for img, lbl in real if not lbl.exists()]
     if no_label:
         raise SystemExit(f"{len(no_label)} ảnh rác thật chưa có file nhãn, vd {no_label[0].name}. Gán nhãn trước.")
-    unlabeled = images_in(cap / "trash")
-    print(f"Ảnh nền: {len(bgs)} | ảnh rác thật đã gán nhãn: {len(real)} | ảnh rác chưa gán nhãn: {len(unlabeled)}"
-          + (" (bỏ qua - gán nhãn rồi để vào trash_labeled/)" if unlabeled else ""))
+    unlabeled = images_in(cap / "trash") + images_in(cap / "trash_auto" / "images")
+    print(f"Ảnh nền: {len(bgs)} | ảnh rác thật đã gán nhãn: {len(real)} | ảnh rác CHƯA DUYỆT: {len(unlabeled)}"
+          + (" (bỏ qua - kiểm tra/sửa nhãn trong trash_auto/ rồi chuyển sang trash_labeled/)" if unlabeled else ""))
     if not bgs and not real:
         raise SystemExit("Chưa có ảnh nào để thêm. Chụp bằng detect_webcam.py (phím B / S) trước.")
     warn_ungrouped("nền", bgs)
