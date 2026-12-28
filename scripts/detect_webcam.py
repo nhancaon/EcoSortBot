@@ -194,10 +194,13 @@ def count_captured() -> dict[int, int]:
     return {k: len(list(d.glob("*.jpg"))) if d.exists() else 0 for k, d in CAPTURE_DIRS.items()}
 
 
-def save_capture(raw, key: int, counts: dict[int, int]):
+def save_capture(raw, key: int, counts: dict[int, int], tag: str = ""):
+    """tag = tên nhóm (vd chai01). Tên file "<tag>__<ms>.jpg" để add_captured.py
+    xếp mọi ảnh cùng nhóm vào CÙNG một tập (train/valid/test), tránh rò rỉ dữ liệu."""
     d = CAPTURE_DIRS[key]
     d.mkdir(parents=True, exist_ok=True)
-    f = d / f"img_{int(time.time() * 1000)}.jpg"
+    ms = int(time.time() * 1000)
+    f = d / (f"{tag}__{ms}.jpg" if tag else f"img_{ms}.jpg")
     cv2.imwrite(str(f), raw)
     counts[key] += 1
     print(f"Đã lưu {f} (tổng {d.name}: {counts[key]})")
@@ -217,6 +220,8 @@ def main():
     ap.add_argument("--min-frames", type=int, default=5, help="số khung liên tiếp để xác nhận 1 vật")
     ap.add_argument("--max-missed", type=int, default=10, help="số khung giữ khoá khi mục tiêu tạm mất dạng")
     ap.add_argument("--no-show", action="store_true", help="không mở cửa sổ (Raspberry Pi không màn hình / chạy test)")
+    ap.add_argument("--tag", default="",
+                    help="tên nhóm cho ảnh chụp bằng S/B: 1 vật (vd chai01) hoặc 1 cảnh nền (vd phongkhach)")
     ap.add_argument("--save", default=None, help="thư mục lưu từng khung hình đã vẽ khung (để xem lại)")
     args = ap.parse_args()
 
@@ -284,7 +289,7 @@ def main():
         if key == ord("q"):
             break
         if key in CAPTURE_DIRS:
-            save_capture(raw, key, counts)
+            save_capture(raw, key, counts, args.tag)
 
     cap.release()
     cv2.destroyAllWindows()
