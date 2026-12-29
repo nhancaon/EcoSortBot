@@ -1,6 +1,6 @@
 # Báo cáo train: `waste_split`
 
-- Thời gian tạo báo cáo: 2026-12-17 21:59
+- Thời gian tạo báo cáo: 2026-12-29 21:06
 - Dataset: `datasets/waste_split/data.yaml` — xem [báo cáo dataset](../../datasets/waste_split/report.md)
 
 ## Tham số train
@@ -19,6 +19,8 @@
 |---|---:|---:|---:|---:|
 | valid | 0.745 | 0.569 | **0.639** | 0.458 |
 | test | 0.760 | 0.600 | **0.678** | 0.483 |
+
+_Chưa có bộ test ảnh thật (`datasets/real_test`) — tạo bằng `scripts/add_captured.py`._
 
 ## mAP50 từng lớp
 
