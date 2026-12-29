@@ -75,7 +75,7 @@ Nếu báo lỗi script bị chặn: `Set-ExecutionPolicy -Scope CurrentUser Rem
      model đang báo nhầm.
    - Ảnh có rác (phím S): nhãn sơ bộ trong `captured/trash_auto/` là do máy vẽ, **phải kiểm tra/sửa**
      (Roboflow/X-AnyLabeling) rồi mới chuyển sang `captured/trash_labeled/images/` + `labels/`.
-     Giữ nguyên tên file (`nhua01__...`) vì phần trước `__` là nhóm vật dùng khi chia tập.
+     Giữ nguyên tên file (`plastic01__...`) vì phần trước `__` là nhóm vật dùng khi chia tập.
    ```powershell
    python scripts/add_captured.py --base datasets/waste_split --out datasets/waste_v3
    python scripts/train.py --data datasets/waste_v3/data.yaml --epochs 100 --imgsz 416 --batch 32 --name waste_v3

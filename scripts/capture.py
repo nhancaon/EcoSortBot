@@ -4,7 +4,7 @@ Phím trong cửa sổ camera:
     1-6  chọn loại rác cho vật đang chụp (bắt đầu 1 vật mới):
          1 nhựa | 2 giấy | 3 carton | 4 kim loại | 5 thủy tinh | 6 hữu cơ
     0    ảnh có NHIỀU loại: giữ nguyên loại model đoán (bạn tự sửa sau)
-    N    vật mới, cùng loại (nhua01 -> nhua02)
+    N    vật mới, cùng loại (plastic01 -> plastic02)
     S    chụp ảnh có rác -> lưu ảnh + file nhãn sơ bộ
     B    chụp ảnh nền (không có rác)
 
@@ -22,13 +22,13 @@ import cv2
 
 # phím -> (tiền tố tag, tên lớp trong dataset). None = giữ loại model đoán.
 CLASS_KEYS = {
-    "1": ("nhua", "PLASTIC"),
-    "2": ("giay", "PAPER"),
-    "3": ("carton", "CARDBOARD"),
-    "4": ("kimloai", "METAL"),
-    "5": ("thuytinh", "GLASS"),
-    "6": ("huuco", "BIODEGRADABLE"),
-    "0": ("nhieu", None),
+    "1": ("plastic", "PLASTIC"),
+    "2": ("paper", "PAPER"),
+    "3": ("cardboard", "CARDBOARD"),
+    "4": ("metal", "METAL"),
+    "5": ("glass", "GLASS"),
+    "6": ("organic", "BIODEGRADABLE"),
+    "0": ("mixed", None),
 }
 
 
@@ -51,7 +51,7 @@ class CaptureSession:
             raise SystemExit(f"Model không có lớp {missing}. Sửa CLASS_KEYS trong capture.py cho khớp model.")
         self.bg_tag = bg_tag
         self.key: str | None = None   # phím loại đang chọn
-        self.tag: str | None = None   # vd nhua03
+        self.tag: str | None = None   # vd plastic03
         self.n_obj = 0                # số ảnh đã chụp của vật hiện tại
         self.n_bg = len(list(self.bg_dir.glob("*.jpg"))) if self.bg_dir.exists() else 0
 
@@ -129,7 +129,7 @@ class CaptureSession:
     def status(self) -> str:
         """Dòng trạng thái vẽ lên màn hình (cv2.putText không hiện được dấu tiếng Việt)."""
         if self.tag is None:
-            cur = "Chon loai: 1 nhua 2 giay 3 carton 4 kimloai 5 thuytinh 6 huuco 0 nhieu"
+            cur = "Chon loai: 1 plastic 2 paper 3 cardboard 4 metal 5 glass 6 organic 0 mixed"
         else:
             cur = f"Dang chup: {self.tag} ({CLASS_KEYS[self.key][1] or 'NHIEU LOAI'}) {self.n_obj} anh"
         return f"{cur} | S chup N vat moi B nen({self.n_bg}) Q thoat"
