@@ -1,6 +1,6 @@
 # Báo cáo dataset: `waste_bg`
 
-- Thời gian: 2026-12-29 20:08
+- Thời gian: 2026-12-29 21:17
 - Thư mục: `datasets\waste_bg`
 - Tổng số ảnh: **10,695** — train: 7,485 (70%), valid: 2,163 (20%), test: 1,047 (10%)
 - Ảnh nền (không có vật, nhãn rỗng): train: 160 (2.1%), valid: 71 (3.3%), test: 0 (0.0%)
