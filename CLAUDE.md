@@ -6,6 +6,7 @@ Người dùng nói tiếng Việt — trả lời bằng tiếng Việt.
 Robot di chuyển nhận diện rác, gắp và phân loại vào thùng. Phần cứng cuối: Raspberry Pi + camera + xe + cánh tay gắp.
 **Đã chốt:** xe robot DI CHUYỂN, camera GẮN TRÊN XE (không phải tay máy đứng yên / camera cố định nhìn bàn).
 Camera robot: webcam USB UVC "USB Camera" (VID 4C4A PID 4A55), trên laptop là `--source 1`; dùng 640x480 MJPG (~25 fps đo được). Không khoá phơi sáng bằng code (ảnh tối đen, cài đặt dính trên webcam tới khi cắm lại). Trên Pi dùng OpenCV/V4L2, không cần picamera2.
+Phạm vi rác (đã chốt): lá cây rụng KHÔNG phải rác (để trong ảnh nền); BIODEGRADABLE = thức ăn thừa (vỏ trái cây, rau héo...). Dép/giày/đồ cá nhân = không phải rác (ảnh nền).
 Mô hình: YOLO11n (chỉ khung) cho phần cơ bản; YOLO11n-seg chỉ là thí nghiệm so sánh ở phần nâng cao.
 Kế hoạch đầy đủ: `docs/ke-hoach.md`. Nguồn + số liệu: `docs/research/tong_quan_nghien_cuu.md` — đọc trước khi tư vấn về model, dataset, hiệu chuẩn, động học, đánh giá.
 **Hiện tại chưa có phần cứng** → giai đoạn 1 làm phần nhận diện trên laptop (webcam mô phỏng camera robot), sau đó export NCNN sang Pi.
