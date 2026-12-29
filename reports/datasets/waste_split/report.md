@@ -1,6 +1,6 @@
 # Báo cáo dataset: `waste_split`
 
-- Thời gian: 2026-12-21 00:09
+- Thời gian: 2026-12-29 20:06
 - Thư mục: `datasets\waste_split`
 - Tổng số ảnh: **10,464** — train: 7,325 (70%), valid: 2,092 (20%), test: 1,047 (10%)
 - Ảnh nền (không có vật, nhãn rỗng): train: 0 (0.0%), valid: 0 (0.0%), test: 0 (0.0%)
